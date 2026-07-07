@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { COURSE, TYPE_LABEL } from './course.js'
 
 /* ------------------------------------------------------------------ *
  *  ETHOS — projeto pessoal de mudanca de comportamento
@@ -32,6 +33,7 @@ const defaultState = () => ({
   actions: [],
   logs: {},
   reviews: [],
+  course: { done: {}, notes: {} },
 })
 
 function load() {
@@ -46,6 +48,10 @@ function load() {
       actions: Array.isArray(parsed.actions) ? parsed.actions : [],
       logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+      course: {
+        done: parsed.course && parsed.course.done && typeof parsed.course.done === 'object' ? parsed.course.done : {},
+        notes: parsed.course && parsed.course.notes && typeof parsed.course.notes === 'object' ? parsed.course.notes : {},
+      },
     }
   } catch {
     return defaultState()
@@ -98,6 +104,7 @@ export default function App() {
 
   const tabs = [
     ['hoje', 'Hoje'],
+    ['curso', 'O Curso'],
     ['projeto', 'O Projeto'],
     ['estrategias', 'Estratégias'],
     ['percurso', 'Percurso'],
@@ -129,6 +136,7 @@ export default function App() {
       </header>
 
       {tab === 'hoje' && <Hoje state={state} setState={setState} goTo={setTab} />}
+      {tab === 'curso' && <Curso state={state} setState={setState} />}
       {tab === 'projeto' && <Projeto state={state} setState={setState} />}
       {tab === 'estrategias' && <Estrategias state={state} setState={setState} />}
       {tab === 'percurso' && <Percurso state={state} />}
@@ -161,7 +169,7 @@ function Hoje({ state, setState, goTo }) {
           <Medallion fraction={frac} streak={streak} />
           <p className="today-meta">
             {fmtLong(new Date())} · recorde <strong>{best}</strong>{' '}
-            {best === 1 ? 'dia' : 'dias'}
+            {best === 1 ? 'dia' : 'dias'} · curso <strong>{coursePct(state)}%</strong>
           </p>
         </div>
       </section>
@@ -654,6 +662,140 @@ function Revisao({ state, setState }) {
         <button className="btn ghost" onClick={() => fileRef.current?.click()}>Importar</button>
         <input ref={fileRef} type="file" accept="application/json" onChange={importData} style={{ display: 'none' }} />
       </div>
+    </>
+  )
+}
+
+/* ============================ CURSO ============================ */
+export function coursePct(state) {
+  const all = COURSE.flatMap((w) => w.items)
+  const done = state.course?.done || {}
+  const n = all.filter((i) => done[i.id]).length
+  return all.length ? Math.round((n / all.length) * 100) : 0
+}
+
+const fmtMin = (m) => {
+  if (!m) return ''
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return r ? `${h}h ${r}m` : `${h}h`
+}
+
+function Curso({ state, setState }) {
+  const done = state.course.done
+  const notes = state.course.notes
+
+  const all = COURSE.flatMap((w) => w.items)
+  const totalN = all.length
+  const doneN = all.filter((i) => done[i.id]).length
+  const pct = totalN ? Math.round((doneN / totalN) * 100) : 0
+  const totalMin = all.reduce((s, i) => s + (i.min || 0), 0)
+  const doneMin = all.filter((i) => done[i.id]).reduce((s, i) => s + (i.min || 0), 0)
+
+  const [open, setOpen] = useState(() => {
+    const firstIncomplete = COURSE.find((w) => w.items.some((i) => !done[i.id]))
+    return firstIncomplete ? firstIncomplete.id : COURSE[COURSE.length - 1].id
+  })
+
+  const toggleItem = (id) =>
+    setState((s) => {
+      const d = { ...s.course.done }
+      d[id] ? delete d[id] : (d[id] = true)
+      return { ...s, course: { ...s.course, done: d } }
+    })
+
+  const setNote = (weekId, v) =>
+    setState((s) => ({
+      ...s,
+      course: { ...s.course, notes: { ...s.course.notes, [weekId]: v } },
+    }))
+
+  const badgeClass = (type) =>
+    ({ video: 'video', reading: 'leitura', discussion: 'discussao', dialogue: 'discussao', quiz: 'quiz', task: 'tarefa' })[type] || ''
+
+  return (
+    <>
+      <p className="section-lead">
+        As oito semanas de Yale, item a item. Marque conforme avança — e leia o foco
+        da semana antes de dar o play: é o filtro que transforma aula em programa.
+      </p>
+
+      <section className="card">
+        <p className="eyebrow">Health Behavior Change · Yale</p>
+        <h2>Progresso no curso</h2>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="course-meta">
+          <span>{doneN} de {totalN} itens · {pct}%</span>
+          <span>{fmtMin(doneMin)} de {fmtMin(totalMin)} estimados</span>
+        </div>
+      </section>
+
+      {COURSE.map((week) => {
+        const wDone = week.items.filter((i) => done[i.id]).length
+        const wTotal = week.items.length
+        const wPct = Math.round((wDone / wTotal) * 100)
+        const isOpen = open === week.id
+        const complete = wDone === wTotal
+        return (
+          <div className="week" key={week.id}>
+            <button
+              className="week-head"
+              onClick={() => setOpen(isOpen ? null : week.id)}
+              aria-expanded={isOpen}
+            >
+              <span className="week-num">{week.n}</span>
+              <span className={'week-title' + (complete ? ' complete' : '')}>
+                {week.title}
+                <span className="sub">{week.sub}</span>
+              </span>
+              <span className="week-count">{wDone}/{wTotal}</span>
+              <span className={'chev' + (isOpen ? ' open' : '')}>›</span>
+            </button>
+            <div className="mini-track">
+              <div className="mini-fill" style={{ width: `${wPct}%` }} />
+            </div>
+            {isOpen && (
+              <div className="week-body">
+                <div className="week-focus">
+                  {week.focus}
+                  <span className="book">{week.book}</span>
+                </div>
+
+                {week.items.map((item) => {
+                  const on = !!done[item.id]
+                  return (
+                    <div
+                      key={item.id}
+                      className={'item-row' + (on ? ' done' : '') + (item.type === 'task' ? ' task' : '')}
+                    >
+                      <button
+                        className={'check' + (on ? ' on' : '')}
+                        onClick={() => toggleItem(item.id)}
+                        aria-label={on ? 'Desmarcar' : 'Marcar'}
+                      />
+                      <span className={'badge ' + badgeClass(item.type)}>{TYPE_LABEL[item.type]}</span>
+                      <span className="txt">{item.label}</span>
+                      {item.min ? <span className="dur">{fmtMin(item.min)}</span> : null}
+                    </div>
+                  )
+                })}
+
+                <label className="field" style={{ marginTop: 16, marginBottom: 0 }}>
+                  <span className="lab">Anotações da semana — o que extrair para o programa</span>
+                  <textarea
+                    value={notes[week.id] || ''}
+                    onChange={(e) => setNote(week.id, e.target.value)}
+                    placeholder="Conceitos, exemplos de consultório, ideias para as fichas de pilar…"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        )
+      })}
     </>
   )
 }

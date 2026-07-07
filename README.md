@@ -11,9 +11,10 @@ sequência.
 Feito para aplicar em si mesmo o projeto pessoal de mudança de comportamento — o
 protótipo do programa que depois vira produto de acompanhamento na clínica.
 
-## As cinco seções
+## As seis seções
 
 - **Hoje** — o medalhão de sequência, a lista de micro-ações que você marca, e o registro do dia (ânimo + nota).
+- **O Curso** — as 8 semanas do curso de Yale, item a item (vídeos, leituras, discussões e quizzes marcáveis), com o foco de estudo de cada semana, a tarefa aplicada que conecta a aula ao programa clínico, anotações por semana e barra de progresso geral.
 - **O Projeto** — comportamento-alvo, meta SMART, o porquê (motivação) e as barreiras antecipadas. É aqui que você cadastra as micro-ações.
 - **Estratégias** — as quatro técnicas da ciência comportamental aplicadas ao seu caso: gatilho (*prompting*), controle de estímulo, padrão ótimo (*optimal default*) e reforço.
 - **Percurso** — sequência atual, recorde, adesão geral, mapa de dias (heatmap) e adesão por semana.
