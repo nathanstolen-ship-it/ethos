@@ -1,9 +1,9 @@
 {
   "name": "ethos",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Projeto pessoal de mudanca de comportamento baseado em evidencia (metodo Yale + Medicina do Estilo de Vida)",
+  "description": "App mobile (PWA) para criar e acompanhar metas SMART",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
